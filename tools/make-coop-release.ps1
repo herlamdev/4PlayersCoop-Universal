@@ -10,12 +10,20 @@ $repo = Split-Path -Parent $PSScriptRoot
 $pkg  = Join-Path $repo 'release\4PlayersCoop-Universal'
 $dist = Join-Path $repo 'dist'
 
-# Copy scripts, launchers, and docs into package
+# Copy scripts, launchers, docs, and preview images into package
 Copy-Item (Join-Path $repo 'Play-Coop.cmd') $pkg -Force
 Copy-Item (Join-Path $repo 'Diagnose-Coop.cmd') $pkg -Force
+Copy-Item (Join-Path $repo 'Install-Coop.cmd') $pkg -Force
+Copy-Item (Join-Path $repo 'Uninstall-Coop.cmd') $pkg -Force
 Copy-Item (Join-Path $repo 'scripts\*') (Join-Path $pkg 'scripts\') -Force
 foreach ($doc in @('README.md','REQUIREMENTS.md','CONTROLS.md','CRASH-DETECTION.md','CHANGELOG.md')) {
     Copy-Item (Join-Path $repo $doc) $pkg -Force
+}
+$docsSrc = Join-Path $repo 'docs'
+$docsDst = Join-Path $pkg 'docs'
+if (Test-Path -LiteralPath $docsSrc -PathType Container) {
+    New-Item -ItemType Directory -Force -Path $docsDst | Out-Null
+    Copy-Item (Join-Path $docsSrc '*.jpg') $docsDst -Force -ErrorAction SilentlyContinue
 }
 
 function Get-Sha([string]$path) { (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant() }

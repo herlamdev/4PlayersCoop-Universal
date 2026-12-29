@@ -1,7 +1,7 @@
-﻿# 4PlayersCoop Universal Multi-Engine Launcher (ABI 1.8)
+﻿# 4PlayersCoop Universal Multi-Engine Launcher v2.3.0 (ABI 1.8)
 # Works with: Garuda, LARP / LarpCity, VODKA, LMB (larp-more-better), Suspect, AMER, Whiskey, and custom LARP-based engines.
 param(
-    [ValidateSet('auto','garuda','larp','vodka','lmb','suspect','amer','whiskey','custom')][string]$Engine = 'auto',
+    [ValidateSet('auto','garuda','larp','vodka','lmb','suspect','amer','whiskey','custom','standalone')][string]$Engine = 'auto',
     [string]$EngineDir = '',
     [string]$GameDir = '',
     [string]$CacheDir = '',
@@ -20,6 +20,25 @@ $root = Split-Path -Parent $PSScriptRoot
 $detector = Join-Path $PSScriptRoot 'coop-crash-detector.ps1'
 $logsDir = Join-Path $root 'logs'
 New-Item -ItemType Directory -Force -Path $logsDir | Out-Null
+
+# Load saved settings from coop-config.json (written by Install-Coop.cmd) unless overridden via CLI flags
+$savedConfig = $null
+$configPath = Join-Path $root 'coop-config.json'
+if (Test-Path -LiteralPath $configPath -PathType Leaf) {
+    try {
+        $savedConfig = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json
+        if (-not $PSBoundParameters.ContainsKey('Engine') -and $savedConfig.engine) { $Engine = [string]$savedConfig.engine }
+        if (-not $PSBoundParameters.ContainsKey('EngineDir') -and $savedConfig.engineDir) { $EngineDir = [string]$savedConfig.engineDir }
+        if (-not $PSBoundParameters.ContainsKey('GameDir') -and $savedConfig.gameDir) { $GameDir = [string]$savedConfig.gameDir }
+        if (-not $PSBoundParameters.ContainsKey('CacheDir') -and $savedConfig.cacheDir) { $CacheDir = [string]$savedConfig.cacheDir }
+        if (-not $PSBoundParameters.ContainsKey('DataDir') -and $savedConfig.dataDir) { $DataDir = [string]$savedConfig.dataDir }
+        if (-not $PSBoundParameters.ContainsKey('UseNativeEngine') -and $savedConfig.useNativeEngine) { $UseNativeEngine = $true }
+        if (-not $PSBoundParameters.ContainsKey('ForceGenericCpu') -and $savedConfig.forceGenericCpu) { $ForceGenericCpu = $true }
+        if (-not $PSBoundParameters.ContainsKey('SeriesS') -and -not $PSBoundParameters.ContainsKey('SeriesX') -and $savedConfig.console -eq 'series-x') {
+            $SeriesX = $true
+        }
+    } catch {}
+}
 
 if ($Diagnose) {
     Write-Host "=== 4PlayersCoop Universal — Post-Crash Diagnostic Mode ===" -ForegroundColor Cyan
@@ -76,6 +95,9 @@ function Find-EngineEnvironment {
         }
     }
 
+    if ($Requested -eq 'standalone') {
+        return [pscustomobject]@{ Name='standalone'; BinDir=(Join-Path $root 'bin'); AppData=(Join-Path $local '4PlayersCoop-Universal'); ConfigJson=$null }
+    }
     if ($Requested -ne 'auto') {
         $match = $candidates | Where-Object { $_.Name -eq $Requested } | Select-Object -First 1
         if ($match) { return $match }
@@ -124,9 +146,10 @@ $resolvedGameDir = Find-GameDir -Explicit $GameDir -EngineEnv $engineEnv
 $gameExe = if ($resolvedGameDir) { Join-Path $resolvedGameDir 'game_scarlett_master.exe' } else { '' }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  4PlayersCoop Universal v2.2.0 (Multi-Engine + Crash Guard)" -ForegroundColor Cyan
+Write-Host "  4PlayersCoop Universal v2.3.0 (Multi-Engine + Crash Guard)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host ("  Detected Engine : {0} (Bin={1})" -f $engineEnv.Name, $engineEnv.BinDir)
+if ($savedConfig) { Write-Host ("  Saved Profile   : coop-config.json (installed v{0})" -f $savedConfig.installerVersion) -ForegroundColor DarkCyan }
 Write-Host ("  Game Directory  : {0}" -f $(if ($resolvedGameDir) { $resolvedGameDir } else { '<NOT FOUND - pass -GameDir>' }))
 
 # Run Pre-Flight Health Check
@@ -177,12 +200,13 @@ if (-not $resolvedCache -and $engineEnv.ConfigJson) {
     try { $resolvedCache = [string]((Get-Content -Raw -LiteralPath $engineEnv.ConfigJson | ConvertFrom-Json).paths.cacheDir) } catch {}
 }
 if (-not $resolvedCache) {
-    foreach ($c in @(
-        (Join-Path (Split-Path -Parent $engineEnv.BinDir) 'cache'),
-        (Join-Path $engineEnv.AppData 'cache'),
-        'F:\project_six\garuda_engine\cache',
-        (Join-Path $root 'cache')
-    )) {
+    $parentBin = if ($engineEnv.BinDir) { Split-Path -Parent $engineEnv.BinDir } else { '' }
+    $cacheList = New-Object System.Collections.Generic.List[string]
+    if ($parentBin) { $cacheList.Add((Join-Path $parentBin 'cache')) }
+    if ($engineEnv.AppData) { $cacheList.Add((Join-Path $engineEnv.AppData 'cache')) }
+    $cacheList.Add('F:\project_six\garuda_engine\cache')
+    $cacheList.Add((Join-Path $root 'cache'))
+    foreach ($c in $cacheList) {
         if ($c -and (Test-Path -LiteralPath $c -PathType Container)) { $resolvedCache = $c; break }
     }
 }

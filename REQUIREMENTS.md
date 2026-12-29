@@ -37,7 +37,7 @@ Each player requires **one dedicated input device**:
 2. **Microsoft Visual C++ Redistributable 2015–2022 (x64):**
    - Required by `shvi_core.dll` and `story_probe.asi` (bundled runtime DLLs `vcruntime140.dll` / `msvcp140.dll` are also included in `bin/`).
 3. **PowerShell 5.1+ (built into Windows 10/11):**
-   - Used by `Play-Coop.cmd`, `Launch-Coop.ps1`, and `coop-crash-detector.ps1`.
+   - Used by `Install-Coop.cmd`, `Uninstall-Coop.cmd`, `Play-Coop.cmd`, `scripts/install-coop.ps1`, `scripts/launch-coop.ps1`, and `scripts/coop-crash-detector.ps1`.
 4. **Updated GPU Driver:**
    - NVIDIA 572.16+ (set **Shader Cache Size = Unlimited** in NVIDIA Control Panel or via Garuda Auto Setting), AMD Adrenalin 25.x+, or latest Intel Arc driver.
 5. **Existing Engine Installation (Optional — Recommended for Instant Zero-Recompile Cache Reuse):**
@@ -82,7 +82,7 @@ Setiap pemain butuh **1 perangkat kontrol masing-masing**:
 2. **Microsoft Visual C++ Redistributable 2015–2022 (x64):**
    - Dibutuhkan oleh `shvi_core.dll` dan `story_probe.asi` (DLL runtime dasar juga sudah disertakan di `bin/`).
 3. **PowerShell 5.1+ (bawaan Windows 10/11):**
-   - Dipakai oleh `Play-Coop.cmd`, `Launch-Coop.ps1`, dan detektor crash `coop-crash-detector.ps1`.
+   - Dipakai oleh `Install-Coop.cmd`, `Uninstall-Coop.cmd`, `Play-Coop.cmd`, `scripts/install-coop.ps1`, `scripts/launch-coop.ps1`, dan detektor crash `scripts/coop-crash-detector.ps1`.
 4. **Driver GPU Terbaru:**
    - NVIDIA 572.16+ (atur **Shader Cache Size = Unlimited**), AMD Adrenalin 25.x+, atau driver Intel Arc terbaru.
 5. **Instalasi Engine yang Sudah Ada (Opsional — Sangat Disarankan Agar Nol Recompile Shader):**
