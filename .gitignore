@@ -1,0 +1,9 @@
+dist/
+release/
+logs/
+cache/
+data/
+data-4playerscoop/
+*.log
+*.bak*
+*.zip
